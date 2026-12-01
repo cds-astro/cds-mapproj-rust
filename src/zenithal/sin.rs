@@ -63,8 +63,8 @@ pub struct SinSlant {
 impl SinSlant {
   
   /// # Params
-  /// * `xi`: corresponds to `-PV1` in WCS
-  /// * `eta`: corresponds to `PV2` in WCS
+  /// * `xi`: corresponds to `PVi_1a` in WCS
+  /// * `eta`: corresponds to `PVi_2a` in WCS
   /// # Remark
   /// if `xi = eta = 0`, use `Sin` instead of `SinSlant` 
   pub fn new(xi: f64, eta: f64) -> Self {
@@ -107,7 +107,7 @@ impl CanonicalProjection for SinSlant {
     let x2d = pos.x;
     let y2d = pos.y;
     let r2 = x2d.pow2() + y2d.pow2();
-    let s = self.xp + x2d * self.yp + y2d * self.yp;
+    let s = self.xp + x2d * self.yp + y2d * self.zp;
     let v = (1.0 - self.xp * s).pow2()
       + (x2d - self.yp * s).pow2()
       + (y2d - self.zp * s).pow2();
