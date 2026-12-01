@@ -5,6 +5,7 @@
 ### Add
 
 * Fix SIP support
+* `Air::from_param` accepts `rho_b = 0`, the FITS default `theta_b = 90 deg`
 
 ### Fix
 
