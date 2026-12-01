@@ -1,6 +1,6 @@
 //! Parabolic projection.
 
-use std::f64::consts::PI;
+use std::f64::consts::{FRAC_PI_2, PI};
 use crate::{CanonicalProjection, CustomFloat, ProjBounds, ProjXY, XYZ};
 
 /// Parabolic projection.
@@ -26,7 +26,7 @@ impl CanonicalProjection for Par {
   fn bounds(&self) -> &ProjBounds {
     const PROJ_BOUNDS: ProjBounds = ProjBounds::new(
       Some(-PI..=PI),          // +- pi
-      Some(-0.5_f64..=0.5_f64) // +-sin(pi/6)
+      Some(-FRAC_PI_2..=FRAC_PI_2) // +-pi * sin(pi/6)
     );
     &PROJ_BOUNDS
   }
@@ -38,14 +38,15 @@ impl CanonicalProjection for Par {
     // let lat = xyz.z.asin();
     Some(ProjXY::new(
       xyz.y.atan2(xyz.x) * ((lat / 1.5).cos().twice() - 1.0), 
-      (lat / 3.0).sin()
+      PI * (lat / 3.0).sin()
     ))
   }
 
   fn unproj(&self, pos: &ProjXY) -> Option<XYZ> {
-    if (-0.5_f64..=0.5_f64).contains(&pos.y) {
-      let (z, r) = (3.0 * pos.y.asin()).sin_cos(); // sin(b)
-      let m = 1.0 - pos.y.twice().pow2(); // r = 0 => sin(b / 3) = 1/2 => b = +-90
+    let y = pos.y / PI; // sin(b / 3)
+    if (-0.5_f64..=0.5_f64).contains(&y) {
+      let (z, r) = (3.0 * y.asin()).sin_cos(); // sin(b)
+      let m = 1.0 - y.twice().pow2(); // r = 0 => sin(b / 3) = 1/2 => b = +-90
       let l = if m == 0.0 { 0.0 } else { pos.x / m };
       if (-PI..=PI).contains(&l) {
         let (sinl, cosl) = l.sin_cos();

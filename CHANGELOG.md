@@ -23,6 +23,7 @@
   `180 deg - phi_c` for `mu < 0`), wrong deprojection whenever `mu * sin(theta_c) != 0`
 * `Azp`: projection rejected every position for `-1 < mu < 0`, deprojection rejected every
   position for `mu < -1`
+* `Par`: the `y` coordinate lacked the factor `pi` of FITS WCS (`y = 180 deg * sin(theta / 3)`)
 
 ## 0.4.0
 
