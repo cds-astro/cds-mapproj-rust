@@ -63,3 +63,29 @@ fn test_sin_slant_round_trip() {
     }
   }
 }
+
+#[test]
+fn test_sin_slant_bounds() {
+  // The images of the visible positions lie inside `bounds()` and reach it (at the limb).
+  for (xi, eta) in [(0.2, -0.3), (-0.4, 0.15), (0.0, 0.5)] {
+    let proj = SinSlant::new(xi, eta);
+    let b = proj.bounds();
+    let (bx, by) = (b.x_bounds().as_ref().unwrap(), b.y_bounds().as_ref().unwrap());
+    let (mut x0, mut x1, mut y0, mut y1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
+    let n = 360;
+    for i in 0..=n {
+      let lat = (-90.0 + 180.0 * i as f64 / n as f64).to_radians();
+      for j in 0..(2 * n) {
+        let lon = (360.0 * j as f64 / (2 * n) as f64).to_radians();
+        if let Some(xy) = proj.proj_lonlat(&LonLat::new(lon, lat)) {
+          (x0, x1, y0, y1) = (x0.min(xy.x()), x1.max(xy.x()), y0.min(xy.y()), y1.max(xy.y()));
+        }
+      }
+    }
+    for (name, (lo, hi), r) in [("x", (x0, x1), bx), ("y", (y0, y1), by)] {
+      let (start, end) = (*r.start(), *r.end());
+      assert!(start - 1e-12 <= lo && hi <= end + 1e-12, "({xi}, {eta}): {name} images {lo}..{hi} outside bounds {r:?}");
+      assert!(lo - start < 1e-3 && end - hi < 1e-3, "({xi}, {eta}): {name} images {lo}..{hi} far inside bounds {r:?}");
+    }
+  }
+}

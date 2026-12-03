@@ -70,6 +70,9 @@ impl SinSlant {
   pub fn new(xi: f64, eta: f64) -> Self {
     let tg2 = xi.pow2() + eta.pow2();
     let tmp = (1.0 + tg2).sqrt();
+    // The image of the visible hemisphere is bounded by the limb, the great circle perpendicular
+    // to the projection direction (1, xi, eta): X in xi -/+ sqrt(1 + xi^2), likewise for Y.
+    let (dx, dy) = ((1.0 + xi.pow2()).sqrt(), (1.0 + eta.pow2()).sqrt());
     Self {
       xi, eta,
       xp: -1.0 / tmp,
@@ -77,8 +80,8 @@ impl SinSlant {
       zp: -eta / tmp,
       tg2,
       proj_bounds: ProjBounds::new(
-        Some(-1.0..=1.0 + xi * 2.0),
-        Some(-1.0..=1.0 + eta * 2.0)
+        Some((xi - dx)..=(xi + dx)),
+        Some((eta - dy)..=(eta + dy))
       )
     }
   }
