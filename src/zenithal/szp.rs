@@ -71,17 +71,15 @@ impl Szp {
     assert!(mu.is_finite());
     assert!((-HALF_PI..=HALF_PI).contains(&theta));
     // Convert from FITS WCS standards to "my" conventions
-    let theta_p = HALF_PI - phi;
-    let (rho_p, abs_mu) = if mu < 0.0 {
-      (HALF_PI - theta, -mu)
-    } else {
-      (HALF_PI + theta, mu)
-    };
-    // Compute Cartesian coordinates of the projection point P
+    let theta_p = HALF_PI + phi;
+    let rho_p = HALF_PI + theta;
+    let abs_mu = mu.abs();
+    // Compute Cartesian coordinates of the projection point P = -mu * (unit vector towards
+    // (phi, theta)), i.e. (X_p, Y_p, Z_p) of FITS WCS Paper II, for both signs of mu
     let (sin_rho_p, cos_rho_p) = rho_p.sin_cos();
     let (sin_theta_p, cos_theta_p) = theta_p.sin_cos();
-    let r_sr = abs_mu * sin_rho_p;
-    let xp = abs_mu * cos_rho_p;
+    let r_sr = mu * sin_rho_p;
+    let xp = mu * cos_rho_p;
     let yp = r_sr * cos_theta_p;
     let zp = r_sr * sin_theta_p;
     // Compute other useful quantities
@@ -156,7 +154,7 @@ impl CanonicalProjection for Szp {
       let ty = ty / self.o_m_xp;
       let txp = tx * self.xp - self.yp;
       let typ = ty * self.xp - self.zp;
-      let a = tx2 + ty2 + 1.0;
+      let a = tx.pow2() + ty.pow2() + 1.0;
       let b = -(tx * txp + ty * typ);
       let c = txp.pow2() + typ.pow2() - 1.0;
       let x = (-b + (b.pow2() - a * c).sqrt()) / a;
