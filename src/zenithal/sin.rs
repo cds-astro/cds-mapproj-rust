@@ -63,13 +63,16 @@ pub struct SinSlant {
 impl SinSlant {
   
   /// # Params
-  /// * `xi`: corresponds to `-PV1` in WCS
-  /// * `eta`: corresponds to `PV2` in WCS
+  /// * `xi`: corresponds to `PVi_1a` in WCS
+  /// * `eta`: corresponds to `PVi_2a` in WCS
   /// # Remark
   /// if `xi = eta = 0`, use `Sin` instead of `SinSlant` 
   pub fn new(xi: f64, eta: f64) -> Self {
     let tg2 = xi.pow2() + eta.pow2();
     let tmp = (1.0 + tg2).sqrt();
+    // The image of the visible hemisphere is bounded by the limb, the great circle perpendicular
+    // to the projection direction (1, xi, eta): X in xi -/+ sqrt(1 + xi^2), likewise for Y.
+    let (dx, dy) = ((1.0 + xi.pow2()).sqrt(), (1.0 + eta.pow2()).sqrt());
     Self {
       xi, eta,
       xp: -1.0 / tmp,
@@ -77,8 +80,8 @@ impl SinSlant {
       zp: -eta / tmp,
       tg2,
       proj_bounds: ProjBounds::new(
-        Some(-1.0..=1.0 + xi * 2.0),
-        Some(-1.0..=1.0 + eta * 2.0)
+        Some((xi - dx)..=(xi + dx)),
+        Some((eta - dy)..=(eta + dy))
       )
     }
   }
@@ -107,7 +110,7 @@ impl CanonicalProjection for SinSlant {
     let x2d = pos.x;
     let y2d = pos.y;
     let r2 = x2d.pow2() + y2d.pow2();
-    let s = self.xp + x2d * self.yp + y2d * self.yp;
+    let s = self.xp + x2d * self.yp + y2d * self.zp;
     let v = (1.0 - self.xp * s).pow2()
       + (x2d - self.yp * s).pow2()
       + (y2d - self.zp * s).pow2();

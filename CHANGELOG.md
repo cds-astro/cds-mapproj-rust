@@ -10,6 +10,10 @@
 
 * `WcsImgXY2ProjXY::inverse` transposed the off-diagonal terms of the inverse CD matrix
 * `WcsImgXY2ProjXY::from_cr` built the transpose of the CDELTi + CROTA2 matrix
+* `SinSlant::unproj` used `yp` instead of `zp` in its domain test, rejecting valid positions;
+  the doc of `SinSlant::new` now says that `xi` is `PVi_1a` (not `-PVi_1a`)
+* `SinSlant::bounds()` was `-1..=1 + 2 xi` (operator precedence) instead of the image extent
+  `xi -/+ sqrt(1 + xi^2)`, likewise for `eta`
 
 ## 0.4.0
 
