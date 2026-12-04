@@ -26,20 +26,27 @@ impl Default for Air {
 
 impl Air {
   
+  /// AIR with `rho_b = pi/2`, i.e. `theta_b = 0`; the FITS default `theta_b = 90 deg` is
+  /// `from_param(0.0)`.
   pub fn new() -> Self {
     Self::from_param(HALF_PI)
   }
   
   /// # Params
-  /// * `rho_b`: WCS parameter `PVi_2a` (but converted in radians);
-  ///            angular distance from the proj center at which error is minimized
+  /// * `rho_b`: angular distance (in radians) from the proj center within which the error is
+  ///   minimized, i.e. `90 deg - theta_b` with `theta_b` the WCS parameter `PVi_1a` (whose
+  ///   default, 90 deg, means `rho_b = 0`)
   /// # Panics
-  /// * if `rho_b` no in `]0, pi[`
+  /// * if `cos(rho_b) = -1`, i.e. `rho_b = pi`
   pub fn from_param(rho_b: f64) -> Self {
-    let xb = rho_b.cos();
-    assert!(xb.abs() < 1.0, "In AIR, angle must be in ]0, pi[");
-    let xb_p_1 = xb + 1.0;
-    let cte_b = xb_p_1 * (0.5 * xb_p_1).ln() / (1.0 - xb);
+    assert!(rho_b.cos() > -1.0, "In AIR, rho_b must not be pi");
+    // cte_b = 2 ln(cos(rho_b / 2)) / tan^2(rho_b / 2) = ln(c2) c2 / s2 with c2 = cos^2(rho_b / 2)
+    // and s2 = sin^2(rho_b / 2); ln(c2) is computed as ln_1p(-s2) for small rho_b (where cte_b
+    // tends to -1) and as ln(c2) near pi, to stay accurate in both cases.
+    let (s, c) = (0.5 * rho_b).sin_cos();
+    let (s2, c2) = (s.pow2(), c.pow2());
+    let ln_c2 = if s2 < 0.5 { (-s2).ln_1p() } else { c2.ln() };
+    let cte_b = if s2 == 0.0 { -1.0 } else { ln_c2 * c2 / s2 };
     Self {
       rho_b,
       cte_b,
