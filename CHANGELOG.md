@@ -10,6 +10,7 @@
 
 * `WcsImgXY2ProjXY::inverse` transposed the off-diagonal terms of the inverse CD matrix
 * `WcsImgXY2ProjXY::from_cr` built the transpose of the CDELTi + CROTA2 matrix
+* `Par`: the `y` coordinate lacked the factor `pi` of FITS WCS (`y = 180 deg * sin(theta / 3)`)
 
 ## 0.4.0
 
