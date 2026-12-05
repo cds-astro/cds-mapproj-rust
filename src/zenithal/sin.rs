@@ -56,29 +56,30 @@ pub struct SinSlant {
   xp: f64,
   yp: f64,
   zp: f64,
-  tg2: f64,
   proj_bounds: ProjBounds,
 }
 
 impl SinSlant {
   
   /// # Params
-  /// * `xi`: corresponds to `-PV1` in WCS
-  /// * `eta`: corresponds to `PV2` in WCS
+  /// * `xi`: corresponds to `PVi_1a` in WCS
+  /// * `eta`: corresponds to `PVi_2a` in WCS
   /// # Remark
   /// if `xi = eta = 0`, use `Sin` instead of `SinSlant` 
   pub fn new(xi: f64, eta: f64) -> Self {
     let tg2 = xi.pow2() + eta.pow2();
     let tmp = (1.0 + tg2).sqrt();
+    // The image of the visible hemisphere is bounded by the limb, the great circle perpendicular
+    // to the projection direction (1, xi, eta): X in xi -/+ sqrt(1 + xi^2), likewise for Y.
+    let (dx, dy) = ((1.0 + xi.pow2()).sqrt(), (1.0 + eta.pow2()).sqrt());
     Self {
       xi, eta,
       xp: -1.0 / tmp,
       yp: -xi / tmp,
       zp: -eta / tmp,
-      tg2,
       proj_bounds: ProjBounds::new(
-        Some(-1.0..=1.0 + xi * 2.0),
-        Some(-1.0..=1.0 + eta * 2.0)
+        Some((xi - dx)..=(xi + dx)),
+        Some((eta - dy)..=(eta + dy))
       )
     }
   }
@@ -107,18 +108,19 @@ impl CanonicalProjection for SinSlant {
     let x2d = pos.x;
     let y2d = pos.y;
     let r2 = x2d.pow2() + y2d.pow2();
-    let s = self.xp + x2d * self.yp + y2d * self.yp;
+    let s = self.xp + x2d * self.yp + y2d * self.zp;
     let v = (1.0 - self.xp * s).pow2()
       + (x2d - self.yp * s).pow2()
       + (y2d - self.zp * s).pow2();
     if v < 1.0 {
-      let rp = self.xi * x2d + self.eta * y2d; // R'
-      let a = 1.0 + self.tg2;
-      let b = 2.0 * (rp - self.tg2);
-      let c = r2 - 2.0 * rp + self.tg2 - 1.0;
-      let x = (-b + (b.pow2() - 4.0 * a * c).sqrt()) / (2.0 * a);
-      let tmp = 1.0 - x;
-      Some(XYZ::new(x, x2d - self.xi * tmp, y2d - self.eta * tmp))
+      // The line through M = (1, X, Y) along P = (xp, yp, zp) meets the unit sphere at M + t P with
+      // t = -s -/+ sqrt(1 - v), first on the visible side. That difference cancels around the
+      // reference point, so t comes from the product of the two roots, X^2 + Y^2 (s < 0 here).
+      let t = r2 / ((1.0 - v).sqrt() - s);
+      let (x, y, z) = (1.0 + self.xp * t, x2d + self.yp * t, y2d + self.zp * t);
+      // A unit vector up to rounding, which the norm removes
+      let n = (x.pow2() + y.pow2() + z.pow2()).sqrt();
+      Some(XYZ::new(x / n, y / n, z / n))
     } else {
       None
     }
