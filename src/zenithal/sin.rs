@@ -56,7 +56,6 @@ pub struct SinSlant {
   xp: f64,
   yp: f64,
   zp: f64,
-  tg2: f64,
   proj_bounds: ProjBounds,
 }
 
@@ -78,7 +77,6 @@ impl SinSlant {
       xp: -1.0 / tmp,
       yp: -xi / tmp,
       zp: -eta / tmp,
-      tg2,
       proj_bounds: ProjBounds::new(
         Some((xi - dx)..=(xi + dx)),
         Some((eta - dy)..=(eta + dy))
@@ -115,13 +113,14 @@ impl CanonicalProjection for SinSlant {
       + (x2d - self.yp * s).pow2()
       + (y2d - self.zp * s).pow2();
     if v < 1.0 {
-      let rp = self.xi * x2d + self.eta * y2d; // R'
-      let a = 1.0 + self.tg2;
-      let b = 2.0 * (rp - self.tg2);
-      let c = r2 - 2.0 * rp + self.tg2 - 1.0;
-      let x = (-b + (b.pow2() - 4.0 * a * c).sqrt()) / (2.0 * a);
-      let tmp = 1.0 - x;
-      Some(XYZ::new(x, x2d - self.xi * tmp, y2d - self.eta * tmp))
+      // The line through M = (1, X, Y) along P = (xp, yp, zp) meets the unit sphere at M + t P with
+      // t = -s -/+ sqrt(1 - v), first on the visible side. That difference cancels around the
+      // reference point, so t comes from the product of the two roots, X^2 + Y^2 (s < 0 here).
+      let t = r2 / ((1.0 - v).sqrt() - s);
+      let (x, y, z) = (1.0 + self.xp * t, x2d + self.yp * t, y2d + self.zp * t);
+      // A unit vector up to rounding, which the norm removes
+      let n = (x.pow2() + y.pow2() + z.pow2()).sqrt();
+      Some(XYZ::new(x / n, y / n, z / n))
     } else {
       None
     }

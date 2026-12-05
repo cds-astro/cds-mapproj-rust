@@ -65,6 +65,43 @@ fn test_sin_slant_round_trip() {
 }
 
 #[test]
+fn test_sin_slant_unproj_large_eta() {
+  // NCP is the slant SIN with xi = 0 and eta = cot(dec0). For such large eta the inverse must
+  // still return a unit vector (`XYZ::new` asserts it in debug builds) and the right position.
+  for dec0 in [22.0_f64, 10.0, 2.0] {
+    let proj = SinSlant::new(0.0, 1.0 / dec0.to_radians().tan());
+    // Steps of 0.05 deg around the reference point (all visible: the limb passes through
+    // (0, -dec0)), and steps of 10 deg out to 75 deg, where the plane coordinates are large;
+    // `proj` skips the hidden positions.
+    for (n, step) in [(40, 0.05), (8, 10.0)] {
+      for i in -n..n {
+        for j in -n..n {
+          let (lon, lat) = (step * (i as f64 + 0.5), step * (j as f64 + 0.5));
+          let lonlat = LonLat::new(lon.to_radians(), lat.to_radians());
+          if let Some(xy) = proj.proj_lonlat(&lonlat) {
+            let xyz = mapproj::CanonicalProjection::unproj(&proj, &xy)
+              .unwrap_or_else(|| panic!("dec0={dec0}: unproj returned None for proj({lon}, {lat})"));
+            let norm2 = xyz.x().powi(2) + xyz.y().powi(2) + xyz.z().powi(2);
+            assert!((1.0 - norm2).abs() < 1e-15, "dec0={dec0}, ({lon}, {lat}): squared norm {norm2}");
+            let back = proj.unproj_lonlat(&xy).unwrap();
+            assert!(ang_dist_deg(&back, &lonlat) < 1e-9, "dec0={dec0}, ({lon}, {lat})");
+          }
+        }
+      }
+    }
+  }
+}
+
+#[test]
+fn test_sin_slant_unproj_limb_not_nan() {
+  // A position on the limb that the domain test accepts
+  let proj = SinSlant::new(3.0, -4.0);
+  let xy = ProjXY::new(4.997069206015921, -5.146264749296874);
+  let xyz = mapproj::CanonicalProjection::unproj(&proj, &xy).unwrap();
+  assert!(xyz.x().is_finite() && xyz.y().is_finite() && xyz.z().is_finite(), "{xyz:?}");
+}
+
+#[test]
 fn test_sin_slant_bounds() {
   // The images of the visible positions lie inside `bounds()` and reach it (at the limb).
   for (xi, eta) in [(0.2, -0.3), (-0.4, 0.15), (0.0, 0.5)] {
