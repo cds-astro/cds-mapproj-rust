@@ -14,6 +14,10 @@
   the doc of `SinSlant::new` now says that `xi` is `PVi_1a` (not `-PVi_1a`)
 * `SinSlant::bounds()` was `-1..=1 + 2 xi` (operator precedence) instead of the image extent
   `xi -/+ sqrt(1 + xi^2)`, likewise for `eta`
+* `Szp`: wrong point of projection (`phi_c` acted as `-phi_c` for `mu > 0` and as
+  `180 deg - phi_c` for `mu < 0`), wrong deprojection whenever `mu * sin(theta_c) != 0`
+* `Azp`: projection rejected every position for `-1 < mu < 0`, deprojection rejected every
+  position for `mu < -1`
 
 ## 0.4.0
 
