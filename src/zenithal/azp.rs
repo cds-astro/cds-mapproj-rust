@@ -79,7 +79,8 @@ impl Azp {
       abs_mu: mu.abs(),
       m_p_1,
       sqrt_mu2_m_1: (mu.pow2() - 1.0).sqrt(),
-      x_min: if mu == 0.0 { 0.0 } else { -1.0 / mu },
+      // If -1 < mu < 0, P is inside the sphere: no limb (`proj` keeps the side facing the plane)
+      x_min: if mu == 0.0 { 0.0 } else if (-1.0..0.0).contains(&mu) { -1.0 } else { -1.0 / mu },
       proj_bounds
     }
   }
@@ -130,7 +131,7 @@ impl CanonicalProjection for Azp {
       debug_assert!(self.abs_mu <= 1.0);
       let w = (1.0 - self.mu.pow2()).sqrt() / big_r;
       Some(XYZ::new(-self.mu, pos.x * w, y2d_cg * w))
-    } else if (self.abs_mu > 1.0 && (big_r * self.sqrt_mu2_m_1) > w)
+    } else if (self.abs_mu > 1.0 && (big_r * self.sqrt_mu2_m_1) > w * self.m_p_1.signum())
      || (self.abs_mu < 1.0 && big_r > 1.0e9) {
       None
     } else {

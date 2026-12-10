@@ -4,10 +4,12 @@
 
 ### Add
 
-* Fix SIP support
+* `Air::from_param` accepts `rho_b = 0`, the FITS default `theta_b = 90 deg`
 
 ### Fix
 
+* Fix SIP support
+* `XYZ::new` debug assertions failed on rotated vectors with a component of 1 + 2^-52
 * `WcsImgXY2ProjXY::inverse` transposed the off-diagonal terms of the inverse CD matrix
 * `WcsImgXY2ProjXY::from_cr` built the transpose of the CDELTi + CROTA2 matrix
 * `SinSlant::unproj` used `yp` instead of `zp` in its domain test, rejecting valid positions;
@@ -17,6 +19,10 @@
 * `SinSlant::unproj` lost precision for large `xi` or `eta` (cancellation in the discriminant of
   its quadratic), its result failed the unit-norm debug assertion of `XYZ::new`, and on the limb
   it could have NaN components
+* `Szp`: wrong point of projection (`phi_c` acted as `-phi_c` for `mu > 0` and as
+  `180 deg - phi_c` for `mu < 0`), wrong deprojection whenever `mu * sin(theta_c) != 0`
+* `Azp`: projection rejected every position for `-1 < mu < 0`, deprojection rejected every
+  position for `mu < -1`
 
 ## 0.4.0
 
