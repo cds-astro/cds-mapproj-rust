@@ -10,6 +10,10 @@
 
 * `WcsImgXY2ProjXY::inverse` transposed the off-diagonal terms of the inverse CD matrix
 * `WcsImgXY2ProjXY::from_cr` built the transpose of the CDELTi + CROTA2 matrix
+* `Szp`: wrong point of projection (`phi_c` acted as `-phi_c` for `mu > 0` and as
+  `180 deg - phi_c` for `mu < 0`), wrong deprojection whenever `mu * sin(theta_c) != 0`
+* `Azp`: projection rejected every position for `-1 < mu < 0`, deprojection rejected every
+  position for `mu < -1`
 
 ## 0.4.0
 
