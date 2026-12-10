@@ -9,6 +9,7 @@
 
 ### Fix
 
+* `XYZ::new` debug assertions failed on rotated vectors with a component of 1 + 2^-52
 * `WcsImgXY2ProjXY::inverse` transposed the off-diagonal terms of the inverse CD matrix
 * `WcsImgXY2ProjXY::from_cr` built the transpose of the CDELTi + CROTA2 matrix
 * `SinSlant::unproj` used `yp` instead of `zp` in its domain test, rejecting valid positions;
