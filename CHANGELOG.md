@@ -26,6 +26,7 @@
 * `Azp::bounds()` enclosed only the image of the hemisphere `theta >= 0` (for `gamma = 0`), not
   the whole image up to the limb; `Szp::bounds()` was unbounded also when the image is bounded
   (`|mu sin(theta_c)| > 1`)
+* `Par`: the `y` coordinate lacked the factor `pi` of FITS WCS (`y = 180 deg * sin(theta / 3)`)
 
 ## 0.4.0
 
