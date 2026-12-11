@@ -37,6 +37,11 @@ using the euclidean coordinates instead of the equatorial coordinates.
 Changing the projection center corresponds to a simple 3x3 matrix multiplication
 of the euclidean coordinates.
 
+For the projections of the WCS paper, the coordinates in the projection plane are 
+the `(x, y)` of the paper for the same projection parameters, in radians instead of degrees
+(e.g. the `180 deg` in the `y` of `PAR` is `pi`). 
+The projection bounds are given in the same coordinates.
+
 This work has been first done internally in 2017 (still by F.-X. Pineau), 
 in Java, to support more projections in Aladin Desktop (not released yet, not public yet).
 F. Ochsenbein previously implemented TAN, STG, SIN, ZEA, ARC, AIT, SFL, MER and CEA

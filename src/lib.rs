@@ -259,6 +259,11 @@ impl ProjBounds {
 
 // https://www.aanda.org/articles/aa/full/2002/45/aah3860/aah3860.html
 /// Projection centered around the vernal point.
+///
+/// For the projections of the FITS WCS paper, the coordinates in the projection plane are the
+/// `(x, y)` of the paper for the same projection parameters, in radians instead of degrees
+/// (e.g. the `180 deg` in the `y` of `PAR` is `pi`).
+/// The projection bounds are given in the same coordinates.
 pub trait CanonicalProjection {
   /// Full projection name 
   const NAME: &'static str;
