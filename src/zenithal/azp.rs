@@ -57,12 +57,17 @@ impl Azp {
     let (sg, cg) = gamma.sin_cos();
     let mu_cos_gamma = mu * cg;
     let m_p_1= mu + 1.0;
-    let xbound = m_p_1 / mu;
-    let ybound = m_p_1 / mu_cos_gamma;
     let proj_bounds = if mu_cos_gamma.abs() > 1.0 {
+      // The image is bounded by the ellipse image of the limb theta = asin(-1/mu), with
+      // |x| <= |mu + 1| cos(gamma) / sqrt((mu cos(gamma))^2 - 1) and y between the projections
+      // of the two limb points with x = 0
+      let xbound = (m_p_1 * cg / (mu_cos_gamma.pow2() - 1.0).sqrt()).abs();
+      let s = mu.signum() * (mu.pow2() - 1.0).sqrt();
+      let y1 = m_p_1 / (s * cg - sg);
+      let y2 = -m_p_1 / (s * cg + sg);
       ProjBounds::new(
         Some(-xbound..=xbound),
-        Some(-ybound..=ybound)
+        Some(y1.min(y2)..=y1.max(y2))
       )
     } else {
       ProjBounds::new(

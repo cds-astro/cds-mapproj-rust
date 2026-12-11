@@ -23,6 +23,9 @@
   `180 deg - phi_c` for `mu < 0`), wrong deprojection whenever `mu * sin(theta_c) != 0`
 * `Azp`: projection rejected every position for `-1 < mu < 0`, deprojection rejected every
   position for `mu < -1`
+* `Azp::bounds()` enclosed only the image of the hemisphere `theta >= 0` (for `gamma = 0`), not
+  the whole image up to the limb; `Szp::bounds()` was unbounded also when the image is bounded
+  (`|mu sin(theta_c)| > 1`)
 
 ## 0.4.0
 

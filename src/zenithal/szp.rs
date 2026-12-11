@@ -30,6 +30,7 @@ pub struct Szp {
   abs_mu: f64,
   /// Pre-computed variable.  `mu^2 - 1`
   mu2_m_1: f64,
+  proj_bounds: ProjBounds,
 }
 
 impl Default for Szp {
@@ -87,10 +88,29 @@ impl Szp {
     let o_m_xp = 1.0 - xp;
     let o_m_xp_2 = o_m_xp.pow2();
     let mu2_m_1 = mu.pow2() - 1.0;
+    // If |xp| > 1, the cone of the lines from P tangent to the sphere cuts the projection plane
+    // in an ellipse, centred on (yp, zp) / (1 + xp), which bounds the image
+    let xp2_m_1 = xp.pow2() - 1.0;
+    let proj_bounds = if xp2_m_1 > 0.0 {
+      let xc = yp / (1.0 + xp);
+      let yc = zp / (1.0 + xp);
+      let dx = o_m_xp.abs() * (xp2_m_1 + yp.pow2()).sqrt() / xp2_m_1;
+      let dy = o_m_xp.abs() * (xp2_m_1 + zp.pow2()).sqrt() / xp2_m_1;
+      ProjBounds::new(
+        Some((xc - dx)..=(xc + dx)),
+        Some((yc - dy)..=(yc + dy))
+      )
+    } else {
+      ProjBounds::new(
+        None,
+        None
+      )
+    };
     Self {
       mu, phi, theta,
       xp, yp, zp,
-      neg_xp, o_m_xp, o_m_xp_2, abs_mu, mu2_m_1
+      neg_xp, o_m_xp, o_m_xp_2, abs_mu, mu2_m_1,
+      proj_bounds
     }
   }
 
@@ -118,12 +138,7 @@ impl CanonicalProjection for Szp {
 
 
   fn bounds(&self) -> &ProjBounds {
-    // TODO: to be better checked!!
-    const PROJ_BOUNDS: ProjBounds = ProjBounds::new(
-      None,
-      None
-    );
-    &PROJ_BOUNDS
+    &self.proj_bounds
   }
   
   fn proj(&self, xyz: &XYZ) -> Option<ProjXY> {
