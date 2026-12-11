@@ -113,3 +113,81 @@ fn test_szp_round_trip() {
     }
   }
 }
+
+// Largest r such that `r * (cos(t), sin(t))` is in the valid projection area (assumed to be
+// star-shaped around the origin, inside the radius `r_max`).
+fn limb_radius<P: Projection>(proj: &P, t: f64, r_max: f64) -> f64 {
+  let (s, c) = t.sin_cos();
+  let (mut lo, mut hi) = (0.0, r_max);
+  for _ in 0..100 {
+    let r = 0.5 * (lo + hi);
+    if proj.is_in_valid_proj_area(&ProjXY::new(r * c, r * s)) { lo = r } else { hi = r }
+  }
+  lo
+}
+
+// Largest value of `f(t)`, `t` in `[0, 2pi]`: coarse scan, then golden section search.
+fn max_over_angle(f: impl Fn(f64) -> f64) -> f64 {
+  let n = 720;
+  let step = std::f64::consts::TAU / n as f64;
+  let i = (0..n).max_by(|&i, &j| f(i as f64 * step).total_cmp(&f(j as f64 * step))).unwrap();
+  let (mut a, mut b) = ((i as f64 - 1.0) * step, (i as f64 + 1.0) * step);
+  let g = 0.5 * (5f64.sqrt() - 1.0);
+  for _ in 0..100 {
+    let (c, d) = (b - g * (b - a), a + g * (b - a));
+    if f(c) > f(d) { b = d } else { a = c }
+  }
+  f(0.5 * (a + b))
+}
+
+// The images of the sampled positions lie inside `bounds()`, and the extreme points of the valid
+// projection area (on the image of the limb) reach `bounds()`.
+fn check_bounds<P: Projection>(name: &str, proj: &P) {
+  let b = proj.bounds();
+  let (bx, by) = (b.x_bounds().as_ref().unwrap(), b.y_bounds().as_ref().unwrap());
+  let n = 360;
+  for i in 0..=n {
+    let lat = (-90.0 + 180.0 * i as f64 / n as f64).to_radians();
+    for j in 0..(2 * n) {
+      let lon = (360.0 * j as f64 / (2 * n) as f64).to_radians();
+      if let Some(xy) = proj.proj_lonlat(&LonLat::new(lon, lat)) {
+        assert!(bx.start() - 1e-12 <= xy.x() && xy.x() <= bx.end() + 1e-12, "{name}: x = {} outside {bx:?}", xy.x());
+        assert!(by.start() - 1e-12 <= xy.y() && xy.y() <= by.end() + 1e-12, "{name}: y = {} outside {by:?}", xy.y());
+      }
+    }
+  }
+  let r_max = 2.0 * [bx.start(), bx.end(), by.start(), by.end()].iter().fold(0.0, |m: f64, v| m.max(v.abs()));
+  let x1 = max_over_angle(|t| limb_radius(proj, t, r_max) * t.cos());
+  let x0 = -max_over_angle(|t| -limb_radius(proj, t, r_max) * t.cos());
+  let y1 = max_over_angle(|t| limb_radius(proj, t, r_max) * t.sin());
+  let y0 = -max_over_angle(|t| -limb_radius(proj, t, r_max) * t.sin());
+  for (v, bound) in [(x0, bx.start()), (x1, bx.end()), (y0, by.start()), (y1, by.end())] {
+    assert!((v - bound).abs() < 1e-9, "{name}: valid area {x0}..{x1}, {y0}..{y1} != bounds {bx:?}, {by:?}");
+  }
+}
+
+#[test]
+fn test_azp_bounds() {
+  check_bounds("AZP()", &Azp::new());
+  for (mu, gamma) in [(2.0, 30.0), (2.0, -30.0), (-2.0, 10.0), (-1.5, -20.0), (5.0, 75.0), (-3.0, 60.0)] {
+    check_bounds(&format!("AZP({mu}, {gamma})"), &Azp::from_params(mu, f64::to_radians(gamma)));
+  }
+  // |mu cos(gamma)| <= 1: unbounded image
+  for (mu, gamma) in [(2.0, 70.0), (0.5, 0.0), (-0.5, 20.0), (1.0, 0.0)] {
+    let b = Azp::from_params(mu, f64::to_radians(gamma));
+    assert!(b.bounds().x_bounds().is_none() && b.bounds().y_bounds().is_none(), "AZP({mu}, {gamma})");
+  }
+}
+
+#[test]
+fn test_szp_bounds() {
+  for (mu, phi_c, theta_c) in [(2.0, 30.0, 60.0), (-2.0, 200.0, 45.0), (3.0, 120.0, -40.0), (1.5, 300.0, 90.0), (-4.0, 10.0, -20.0)] {
+    let proj = Szp::from_params(mu, f64::to_radians(phi_c), f64::to_radians(theta_c));
+    check_bounds(&format!("SZP({mu}, {phi_c}, {theta_c})"), &proj);
+  }
+  // |mu sin(theta_c)| <= 1: unbounded image
+  for (mu, phi_c, theta_c) in [(0.0, 0.0, 90.0), (2.0, 30.0, 20.0), (0.5, 120.0, 45.0)] {
+    let b = Szp::from_params(mu, f64::to_radians(phi_c), f64::to_radians(theta_c));
+    assert!(b.bounds().x_bounds().is_none() && b.bounds().y_bounds().is_none(), "SZP({mu}, {phi_c}, {theta_c})");
+  }
+}
