@@ -19,3 +19,18 @@ fn project_center_after_rotation() {
     assert!((back.lon() - center.lon()).abs() < 1e-12 && (back.lat() - center.lat()).abs() < 1e-12);
   }
 }
+
+// Deprojecting and rotating rounds as well: here x^2 + y^2 + z^2 of the
+// rotated vector, computed as `XYZ::new` does, is 1 + 5 * 2^-52 (exactly
+// 1 + 4.4 * 2^-52), which the former tolerance of 1e-15 rejected in debug
+// builds. The input was found with the sin/cos of macOS arm64; another
+// libm may round differently.
+#[test]
+fn unproj_after_rotation() {
+  let mut tan = CenteredProjection::new(Tan::new());
+  tan.set_proj_center_from_lonlat(&LonLat::new(141.71_f64.to_radians(), 6.31_f64.to_radians()));
+  let lonlat = tan.unproj_lonlat(&ProjXY::new(0.03_f64.to_radians(), (-0.28_f64).to_radians())).unwrap();
+  // Exact values (computed with 50 digits) for the same binary64 inputs
+  assert!((lonlat.lon() - 2.473_832_588_619_157).abs() < 1e-15, "{lonlat:?}");
+  assert!((lonlat.lat() - 0.105_243_378_318_177_54).abs() < 1e-15, "{lonlat:?}");
+}

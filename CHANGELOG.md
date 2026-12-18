@@ -10,6 +10,8 @@
 
 * Fix SIP support
 * `XYZ::new` debug assertions failed on rotated vectors with a component of 1 + 2^-52
+* `XYZ::new` debug assertion failed on deprojected and rotated vectors whose squared norm, as
+  computed there, differs from 1 by 5 * 2^-52 (the tolerance was 1e-15, now 1e-14)
 * `WcsImgXY2ProjXY::inverse` transposed the off-diagonal terms of the inverse CD matrix
 * `WcsImgXY2ProjXY::from_cr` built the transpose of the CDELTi + CROTA2 matrix
 * `SinSlant::unproj` used `yp` instead of `zp` in its domain test, rejecting valid positions;

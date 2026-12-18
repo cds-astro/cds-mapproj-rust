@@ -91,13 +91,15 @@ impl XYZ {
   
   /// We assume the norm of the input vector is 1.
   pub fn new(x: f64, y: f64, z: f64) -> Self {
-    // A rotated unit vector can have a component of 1 + 2^-52: allow the same
-    // rounding as the norm check below
+    // A rotated unit vector can have a component of 1 + 2^-52
     const ONE: f64 = 1.0 + 1e-15;
     debug_assert!((-ONE..=ONE).contains(&x), "x: {}; y: {}; z: {}", x, y, z);
     debug_assert!((-ONE..=ONE).contains(&y), "x: {}; y: {}; z: {}", x, y, z);
     debug_assert!((-ONE..=ONE).contains(&z), "x: {}; y: {}; z: {}", x, y, z);
-    debug_assert!((1.0 - (x.pow2() + y.pow2() + z.pow2())).abs() < 1e-15);
+    // and, after a deprojection and a rotation, x^2 + y^2 + z^2 as computed
+    // below can differ from 1 by up to 5.5 * 2^-52 (seen for TAN, ARC, ZEA,
+    // STG and AIT): allow 1e-14, about 45 * 2^-52
+    debug_assert!((1.0 - (x.pow2() + y.pow2() + z.pow2())).abs() < 1e-14);
     Self { x, y, z }
   }
 
